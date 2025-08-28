@@ -1,0 +1,99 @@
+## Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+*.egg
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+.tox/
+*.cover
+*.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.coveragerc
+
+# Pyre type checker
+.pyre/
+
+# Virtual environments
+#.venv/
+venv/
+.VENV/
+.venv/
+env/
+ENV/
+
+# Editor directories and files
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Thumbnails
+._*
+
+# Files that might appear in the repo mistakenly
+*.log
+server.log
+
+# dotenv
+.env
+.env.*
+
+# Database and cache
+*.sqlite3
+*.db
+pgdata/
+
+# Hugging Face model cache
+models_cache/
+models_cache/*
+
+# Docker
+docker-compose.override.yml
+
+# node modules
+node_modules/
+
+# Python egg
+*.egg-info/
+
+# Temp files
+*.tmp
+*.swp
+*~
+
+# Ignore generated alembic byte cache (safe to track alembic versions but not pycache)
+alembic/__pycache__/
+
+# Keep project-specific static artifacts in repo but ignore OS hidden files
+static/.DS_Store
