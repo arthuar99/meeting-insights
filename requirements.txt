@@ -1,0 +1,20 @@
+fastapi==0.112.2
+uvicorn[standard]==0.30.5
+python-dotenv==1.0.1
+pydantic==2.8.2
+pydantic-settings==2.4.0
+SQLAlchemy==2.0.32
+psycopg2-binary==2.9.9
+alembic==1.13.2
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.9
+
+# NLP
+transformers==4.43.3
+torch==2.4.0
+spacy==3.7.4
+
+striprtf
+docx2txt
+python-docx

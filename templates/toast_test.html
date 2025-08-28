@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Toast API Test</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+
+<body>
+    <div class="container" style="padding:2rem;">
+        <h1>Toast API Test</h1>
+        <p>Buttons below exercise the legacy <code>showToast</code> and the new <code>Toast</code> API.</p>
+        <div style="display:flex;gap:1rem;align-items:center;">
+            <button class="btn btn-primary"
+                onclick="Toast && Toast.success ? Toast.success('Toast.success works') : showToast('Toast.success works')">Toast.success</button>
+            <button class="btn btn-primary"
+                onclick="Toast && Toast.error ? Toast.error('Toast.error works') : showToast('Toast.error works','error')">Toast.error</button>
+            <button class="btn btn-secondary" onclick="showToast('legacy showToast called','success')">legacy
+                showToast</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', path='/app.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            App.init();
+        });
+    </script>
+</body>
+
+</html>

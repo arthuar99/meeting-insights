@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Meeting Insights{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Manage your meetings and insights</p>
+        </div>
+        <button class="btn btn-primary" onclick="showCreateMeetingModal()">
+            + New Meeting
+        </button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid-dashboard">
+        <div class="stat-card">
+            <div class="stat-value" id="totalMeetings">-</div>
+            <div class="stat-label">Total Meetings</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="totalTasks">-</div>
+            <div class="stat-label">Action Items</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="myTasks">-</div>
+            <div class="stat-label">My Tasks</div>
+        </div>
+    </div>
+
+    <!-- Meetings Grid -->
+    <div class="meetings-grid" id="meetingsGrid">
+        <!-- Meeting cards will be loaded here -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="text-center hidden">
+        <div class="card" style="padding: 3rem; text-align: center;">
+            <h3>No meetings yet</h3>
+            <p>Create your first meeting to get started with insights</p>
+            <button class="btn btn-primary" onclick="showCreateMeetingModal()">
+                Create Your First Meeting
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Create Meeting Modal -->
+<div id="createMeetingModal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Create New Meeting</h3>
+            <button class="modal-close" onclick="hideCreateMeetingModal()">&times;</button>
+        </div>
+        
+        <form id="createMeetingForm">
+            <div class="form-group">
+                <label for="meetingTitle" class="form-label">Meeting Title</label>
+                <input type="text" id="meetingTitle" name="title" class="form-input" required 
+                       placeholder="Enter meeting title">
+            </div>
+            
+            <div class="form-group">
+                <label for="meetingTeam" class="form-label">Team (Optional)</label>
+                <input type="text" id="meetingTeam" name="team" class="form-input" 
+                       placeholder="e.g., Engineering, Marketing">
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                <button type="button" class="btn btn-secondary" onclick="hideCreateMeetingModal()">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <span class="btn-text">Create Meeting</span>
+                    <div class="btn-loading hidden">
+                        <div class="loading-spinner"></div>
+                        Creating...
+                    </div>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: var(--spacing-xl);
+    width: 100%;
+    max-width: 500px;
+    margin: var(--spacing-md);
+    position: relative;
+    box-shadow: var(--shadow-xl);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    transition: var(--transition);
+}
+
+.modal-close:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+}
+
+.meeting-card {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    transition: var(--transition-slow);
+}
+
+.meeting-card:hover {
+    border-color: var(--accent-teal);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.meeting-header {
+    margin-bottom: var(--spacing-md);
+}
+
+.meeting-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: var(--spacing-xs);
+}
+
+.meeting-meta {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.meeting-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load dashboard data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+    });
+
+    async function loadDashboardData() {
+        if (!Auth.isAuthenticated()) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            await Promise.all([
+                loadMeetings(),
+                loadStats()
+            ]);
+        } catch (error) {
+            console.error('Error loading dashboard:', error);
+            Toast.error('Failed to load dashboard data');
+        }
+    }
+
+    async function loadMeetings() {
+        try {
+            const meetings = await API.get('/meetings/');
+            displayMeetings(meetings);
+        } catch (error) {
+            console.error('Error loading meetings:', error);
+            Toast.error('Failed to load meetings');
+        }
+    }
+
+    async function loadStats() {
+        try {
+            const [meetings, tasks] = await Promise.all([
+                API.get('/meetings/'),
+                API.get('/users/me/tasks')
+            ]);
+
+            document.getElementById('totalMeetings').textContent = meetings.length;
+            document.getElementById('totalTasks').textContent = tasks.length;
+            document.getElementById('myTasks').textContent = tasks.length;
+        } catch (error) {
+            console.error('Error loading stats:', error);
+            // Set fallback values
+            document.getElementById('totalMeetings').textContent = '0';
+            document.getElementById('totalTasks').textContent = '0';
+            document.getElementById('myTasks').textContent = '0';
+        }
+    }
+
+    function displayMeetings(meetings) {
+        const grid = document.getElementById('meetingsGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (meetings.length === 0) {
+            grid.innerHTML = '';
+            emptyState.classList.remove('hidden');
+            return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.innerHTML = meetings.map(meeting => `
+            <div class="meeting-card">
+                <div class="meeting-header">
+                    <h3 class="meeting-title">${Utils.escapeHtml(meeting.title)}</h3>
+                    <div class="meeting-meta">
+                        ${meeting.team ? Utils.escapeHtml(meeting.team) + ' • ' : ''}${Utils.formatDate(meeting.date)}
+                    </div>
+                </div>
+                
+                <div class="meeting-actions">
+                    <button class="btn btn-outline btn-sm" onclick="uploadTranscript(${meeting.id})">
+                        📝 Upload Transcript
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="viewMeeting(${meeting.id})">
+                        👁️ View Details
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteMeeting(${meeting.id})">
+                        🗑️ Delete
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Modal functions
+    function showCreateMeetingModal() {
+        document.getElementById('createMeetingModal').classList.remove('hidden');
+    }
+
+    function hideCreateMeetingModal() {
+        document.getElementById('createMeetingModal').classList.add('hidden');
+        document.getElementById('createMeetingForm').reset();
+    }
+
+    function viewMeeting(meetingId) {
+        window.location.href = `/meeting/${meetingId}`;
+    }
+
+    function uploadTranscript(meetingId) {
+        // Create simple file upload modal
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.txt,.rtf,.doc,.docx';
+        
+        input.onchange = async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            Loading.show();
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                await API.upload(`/meetings/${meetingId}/upload`, formData);
+                Toast.success('Transcript uploaded successfully!');
+                loadDashboardData(); // Refresh data
+            } catch (error) {
+                console.error('Upload error:', error);
+                Toast.error('Failed to upload transcript');
+            } finally {
+                Loading.hide();
+            }
+        };
+        
+        input.click();
+    }
+
+    async function deleteMeeting(meetingId) {
+        if (!confirm('Are you sure you want to delete this meeting? This action cannot be undone.')) {
+            return;
+        }
+
+        Loading.show();
+        
+        try {
+            await API.delete(`/meetings/${meetingId}`);
+            Toast.success('Meeting deleted successfully');
+            loadDashboardData(); // Refresh data
+        } catch (error) {
+            console.error('Delete error:', error);
+            Toast.error('Failed to delete meeting');
+        } finally {
+            Loading.hide();
+        }
+    }
+
+    // Form handler
+    document.getElementById('createMeetingForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const btnLoading = submitBtn.querySelector('.btn-loading');
+        
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+        submitBtn.disabled = true;
+        
+        const formData = {
+            title: form.title.value.trim(),
+            team: form.team.value.trim() || null
+        };
+        
+        try {
+            await API.post('/meetings/', formData);
+            Toast.success('Meeting created successfully!');
+            hideCreateMeetingModal();
+            loadDashboardData(); // Refresh data
+        } catch (error) {
+            console.error('Create meeting error:', error);
+            Toast.error('Failed to create meeting');
+        } finally {
+            btnText.classList.remove('hidden');
+            btnLoading.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+
+    // Close modal on background click
+    document.getElementById('createMeetingModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideCreateMeetingModal();
+        }
+    });
+</script>
+{% endblock %}

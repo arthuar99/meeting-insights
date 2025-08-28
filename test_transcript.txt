@@ -1,0 +1,1 @@
+This is a test meeting transcript. We discussed the project timeline and assigned tasks. John should complete the API documentation by Friday. Sarah needs to update the deployment pipeline. The team agreed to have a review meeting next Monday.

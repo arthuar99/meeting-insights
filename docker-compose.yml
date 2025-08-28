@@ -1,0 +1,54 @@
+version: "3.8"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: meetinginsights
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8080"
+    environment:
+      ENV: "prod"
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: meetinginsights
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      HF_HOME: /models_cache
+    volumes:
+      - models_cache:/models_cache
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  models_cache:
+
+profiles:
+  dev:
+    services:
+      api:
+        volumes:
+          - ./:/app:delegated
+        environment:
+          ENV: "dev"
+        ports:
+          - "8000:8080"

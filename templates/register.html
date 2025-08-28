@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Meeting Insights{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Create Account</h1>
+                <p>Join Meeting Insights and start transforming your meetings</p>
+            </div>
+            
+            <form id="registerForm" class="auth-form">
+                <div class="form-group">
+                    <label for="name" class="form-label">Full Name</label>
+                    <input type="text" id="name" name="name" class="form-input" required 
+                           placeholder="Enter your full name">
+                    <div class="form-error" id="nameError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" id="email" name="email" class="form-input" required 
+                           placeholder="Enter your email">
+                    <div class="form-error" id="emailError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" name="password" class="form-input" required
+                           placeholder="Create a password" minlength="6">
+                    <div class="form-helper">Must be at least 6 characters</div>
+                    <div class="form-error" id="passwordError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="role" class="form-label">Role</label>
+                    <select id="role" name="role" class="form-select" required>
+                        <option value="">Select your role</option>
+                        <option value="employee">Employee</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <div class="form-error" id="roleError"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    <span class="btn-text">Create Account</span>
+                    <div class="btn-loading hidden">
+                        <div class="loading-spinner"></div>
+                        <span>Creating account...</span>
+                    </div>
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Already have an account? 
+                    <a href="/login" class="auth-link">Sign in</a>
+                </p>
+            </div>
+        </div>
+        
+        <div class="auth-illustration">
+            <div class="illustration-content">
+                <h2>Get Started Today</h2>
+                <p>Join thousands of teams already using Meeting Insights to maximize their meeting productivity and collaboration.</p>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-number">10k+</div>
+                        <div class="stat-label">Meetings Analyzed</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">5k+</div>
+                        <div class="stat-label">Teams</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">99%</div>
+                        <div class="stat-label">Satisfaction</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const btnLoading = submitBtn.querySelector('.btn-loading');
+        
+        // Clear previous errors
+        clearFormErrors();
+        
+        // Validate form
+        if (!validateForm(form)) {
+            return;
+        }
+        
+        // Show loading state
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+        submitBtn.disabled = true;
+        
+        const formData = {
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            password: form.password.value,
+            role: form.role.value
+        };
+        
+        try {
+            await apiFetch('/auth/register', {
+                method: 'POST',
+                body: JSON.stringify(formData)
+            });
+            
+            // Show success message
+            Toast.success('Account created successfully! Redirecting to login...');
+            
+            // Redirect to login after short delay
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 1500);
+            
+        } catch (error) {
+            Toast.error(error.message);
+            console.error('Registration error:', error);
+        } finally {
+            // Reset button state
+            btnText.classList.remove('hidden');
+            btnLoading.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+    
+    function validateForm(form) {
+        let isValid = true;
+        
+        // Name validation
+        if (form.name.value.trim().length < 2) {
+            showFieldError('name', 'Name must be at least 2 characters');
+            isValid = false;
+        }
+        
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(form.email.value)) {
+            showFieldError('email', 'Please enter a valid email address');
+            isValid = false;
+        }
+        
+        // Password validation
+        if (form.password.value.length < 6) {
+            showFieldError('password', 'Password must be at least 6 characters');
+            isValid = false;
+        }
+        
+        // Role validation
+        if (!form.role.value) {
+            showFieldError('role', 'Please select a role');
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+    
+    function showFieldError(fieldName, message) {
+        const errorElement = document.getElementById(fieldName + 'Error');
+        const inputElement = document.getElementById(fieldName);
+        
+        if (errorElement) {
+            errorElement.textContent = message;
+        }
+        if (inputElement) {
+            inputElement.classList.add('error');
+        }
+    }
+    
+    function clearFormErrors() {
+        document.querySelectorAll('.form-error').forEach(error => {
+            error.textContent = '';
+        });
+        document.querySelectorAll('.form-input, .form-select').forEach(input => {
+            input.classList.remove('error');
+        });
+    }
+    
+    // Check if already logged in
+    if (Auth.isAuthenticated()) {
+        window.location.href = '/dashboard';
+    }
+</script>
+{% endblock %}

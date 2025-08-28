@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Meeting Insights{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card card">
+        <div class="text-center mb-4">
+            <h1 class="page-title">Welcome Back</h1>
+            <p>Sign in to your account to continue</p>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="mb-4">
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" name="email" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Sign In
+            </button>
+        </form>
+
+        <div class="text-center">
+            <p class="text-muted">Don't have an account?
+                <button class="btn-link" onclick="toggleForm()"
+                    style="background: none; border: none; color: var(--accent-teal); cursor: pointer; text-decoration: underline;">
+                    Create one
+                </button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Register Form (Hidden by default) -->
+    <div class="auth-card card hidden" id="registerCard">
+        <div class="text-center mb-4">
+            <h1 class="page-title">Create Account</h1>
+            <p>Join us to get started with meeting insights</p>
+        </div>
+
+        <form id="registerForm" class="mb-4">
+            <div class="form-group">
+                <label for="regName" class="form-label">Full Name</label>
+                <input type="text" id="regName" name="name" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+                <label for="regEmail" class="form-label">Email</label>
+                <input type="email" id="regEmail" name="email" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+                <label for="regPassword" class="form-label">Password</label>
+                <input type="password" id="regPassword" name="password" class="form-input" required minlength="6">
+            </div>
+
+            <div class="form-group">
+                <label for="role" class="form-label">Role</label>
+                <select id="role" name="role" class="form-select" required>
+                    <option value="employee">Employee</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Create Account
+            </button>
+        </form>
+
+        <div class="text-center">
+            <p class="text-muted">Already have an account?
+                <button class="btn-link" onclick="toggleForm()"
+                    style="background: none; border: none; color: var(--accent-teal); cursor: pointer; text-decoration: underline;">
+                    Sign in
+                </button>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let isRegisterMode = false;
+
+    function toggleForm() {
+        const loginCard = document.querySelector('.auth-card:not(#registerCard)');
+        const registerCard = document.getElementById('registerCard');
+
+        isRegisterMode = !isRegisterMode;
+
+        if (isRegisterMode) {
+            loginCard.classList.add('hidden');
+            registerCard.classList.remove('hidden');
+        } else {
+            loginCard.classList.remove('hidden');
+            registerCard.classList.add('hidden');
+        }
+    }
+
+    // Handle login form submission
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        setLoading(submitBtn, true);
+
+        const formData = new FormData();
+        formData.append('username', document.getElementById('email').value);
+        formData.append('password', document.getElementById('password').value);
+
+        try {
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include'
+            });
+
+            if (!response.ok) {
+                let errorMessage;
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.detail || errorData.message || 'Login failed';
+                } catch {
+                    errorMessage = 'Login failed';
+                }
+                throw new Error(errorMessage);
+            }
+
+            // Login successful
+            Toast && Toast.success ? Toast.success('Login successful! Redirecting...') : showToast('Login successful! Redirecting...', 'success');
+
+            // Redirect after short delay
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 1000);
+
+        } catch (error) {
+            Toast && Toast.error ? Toast.error(error.message) : showToast(error.message, 'error');
+        } finally {
+            setLoading(submitBtn, false);
+        }
+    });
+
+    // Handle register form submission
+    document.getElementById('registerForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        setLoading(submitBtn, true);
+
+        const formData = {
+            name: document.getElementById('regName').value,
+            email: document.getElementById('regEmail').value,
+            password: document.getElementById('regPassword').value,
+            role: document.getElementById('role').value
+        };
+
+        try {
+            const response = await fetch('/users/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({ detail: 'Registration failed' }));
+                throw new Error(errorData.detail || 'Registration failed');
+            }
+
+            Toast && Toast.success ? Toast.success('Account created successfully! Please sign in.') : showToast('Account created successfully! Please sign in.', 'success');
+
+            // Switch to login form
+            setTimeout(() => {
+                toggleForm();
+                document.getElementById('email').value = formData.email;
+            }, 1000);
+
+        } catch (error) {
+            Toast && Toast.error ? Toast.error(error.message) : showToast(error.message, 'error');
+        } finally {
+            setLoading(submitBtn, false);
+        }
+    });
+
+    // Check if already logged in
+    document.addEventListener('DOMContentLoaded', async function () {
+        try {
+            const response = await fetch('/auth/me', {
+                credentials: 'include'
+            });
+
+            if (response.ok) {
+                // Already logged in, redirect to dashboard
+                window.location.href = '/dashboard';
+            }
+        } catch (error) {
+            // Not logged in, stay on login page
+        }
+    });
+</script>
+{% endblock %}

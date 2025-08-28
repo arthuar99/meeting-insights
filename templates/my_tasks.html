@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+
+{% block title %}My Tasks - Meeting Insights{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <div>
+            <h1 class="page-title">My Tasks</h1>
+            <p class="text-secondary">Manage your action items and deadlines</p>
+        </div>
+        <button class="btn btn-primary" onclick="showCreateTaskModal()">
+            <span>+</span> Create Task
+        </button>
+    </div>
+
+    <!-- Create Task Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3>Quick Create Task</h3>
+        </div>
+        <form id="quickCreateTaskForm" class="card-body">
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="taskDescription" class="form-label">Task Description</label>
+                    <input type="text" id="taskDescription" name="description" class="form-input" required 
+                           placeholder="What needs to be done?">
+                </div>
+                <div class="form-group">
+                    <label for="taskMeeting" class="form-label">Meeting</label>
+                    <select id="taskMeeting" name="meeting_id" class="form-select" required>
+                        <option value="">Select a meeting</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="taskDeadline" class="form-label">Deadline</label>
+                    <input type="date" id="taskDeadline" name="deadline" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="taskAssignedTo" class="form-label">Assigned To</label>
+                    <input type="text" id="taskAssignedTo" name="assigned_to" class="form-input" required 
+                           placeholder="Your name">
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" style="margin-top: 1.5rem;">
+                        Create Task
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tasks List -->
+    <div class="tasks-container" id="tasksContainer">
+        <!-- Loading skeleton -->
+        <div class="loading-skeleton" id="loadingSkeleton">
+            <div class="skeleton-item">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-text"></div>
+                <div class="skeleton-line skeleton-text"></div>
+            </div>
+            <div class="skeleton-item">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-text"></div>
+                <div class="skeleton-line skeleton-text"></div>
+            </div>
+            <div class="skeleton-item">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line skeleton-text"></div>
+                <div class="skeleton-line skeleton-text"></div>
+            </div>
+        </div>
+
+        <!-- Tasks will be loaded here -->
+        <div id="tasksList" class="tasks-list hidden"></div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="text-center mt-4 hidden">
+            <div class="card" style="padding: 3rem;">
+                <h3 class="text-muted">No tasks yet</h3>
+                <p class="text-muted">Create your first task to get started</p>
+                <button class="btn btn-primary" onclick="showCreateTaskModal()">
+                    Create Task
+                </button>
+            </div>
+        </div>
+
+        <!-- Error state -->
+        <div id="errorState" class="text-center mt-4 hidden">
+            <div class="card error-card">
+                <h3 class="text-error">Couldn't load tasks</h3>
+                <p class="text-muted">There was an error loading your tasks</p>
+                <button class="btn btn-secondary" onclick="loadTasks()">
+                    <span>🔄</span> Retry
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Task Modal -->
+<div id="createTaskModal" class="modal-overlay hidden">
+    <div class="modal-content card">
+        <div class="card-header">
+            <h3>Create New Task</h3>
+            <button class="btn-close" onclick="hideCreateTaskModal()">&times;</button>
+        </div>
+        
+        <form id="createTaskForm">
+            <div class="form-group">
+                <label for="modalTaskDescription" class="form-label">Task Description</label>
+                <textarea id="modalTaskDescription" name="description" class="form-input" rows="3" required 
+                          placeholder="Describe what needs to be done"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="modalTaskMeeting" class="form-label">Meeting</label>
+                <select id="modalTaskMeeting" name="meeting_id" class="form-select" required>
+                    <option value="">Select a meeting</option>
+                </select>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="modalTaskDeadline" class="form-label">Deadline</label>
+                    <input type="date" id="modalTaskDeadline" name="deadline" class="form-input" required>
+                </div>
+                
+                <div class="form-group flex-1">
+                    <label for="modalTaskAssignedTo" class="form-label">Assigned To</label>
+                    <input type="text" id="modalTaskAssignedTo" name="assigned_to" class="form-input" required 
+                           placeholder="Who is responsible?">
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideCreateTaskModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div id="editTaskModal" class="modal-overlay hidden">
+    <div class="modal-content card">
+        <div class="card-header">
+            <h3>Edit Task</h3>
+            <button class="btn-close" onclick="hideEditTaskModal()">&times;</button>
+        </div>
+        
+        <form id="editTaskForm">
+            <input type="hidden" id="editTaskId" name="id">
+            
+            <div class="form-group">
+                <label for="editTaskDescription" class="form-label">Task Description</label>
+                <textarea id="editTaskDescription" name="description" class="form-input" rows="3" required></textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group flex-1">
+                    <label for="editTaskDeadline" class="form-label">Deadline</label>
+                    <input type="date" id="editTaskDeadline" name="deadline" class="form-input" required>
+                </div>
+                
+                <div class="form-group flex-1">
+                    <label for="editTaskAssignedTo" class="form-label">Assigned To</label>
+                    <input type="text" id="editTaskAssignedTo" name="assigned_to" class="form-input" required>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideEditTaskModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Update Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Task-specific styles */
+.tasks-container {
+    min-height: 400px;
+}
+
+.tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.task-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    transition: var(--transition);
+}
+
+.task-item:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+}
+
+.task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.task-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.task-meeting {
+    font-size: 0.9rem;
+    color: var(--accent-teal);
+    margin: 0;
+}
+
+.task-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.task-detail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.task-detail-icon {
+    color: var(--accent-cyan);
+    width: 16px;
+    height: 16px;
+}
+
+.task-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+/* Loading skeleton */
+.loading-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.skeleton-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+}
+
+.skeleton-line {
+    background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-elevated) 50%, var(--bg-tertiary) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+}
+
+.skeleton-title {
+    height: 1.5rem;
+    width: 60%;
+}
+
+.skeleton-text {
+    height: 1rem;
+    width: 100%;
+}
+
+.skeleton-text:last-child {
+    width: 80%;
+}
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* Form row for inline forms */
+.form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+/* Error card */
+.error-card {
+    border-color: var(--error);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.text-error {
+    color: var(--error);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .form-row {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .task-details {
+        grid-template-columns: 1fr;
+    }
+    
+    .task-actions {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentEditTaskId = null;
+    let meetings = [];
+
+    // Load tasks and meetings on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadMeetings();
+        loadTasks();
+    });
+
+    async function loadMeetings() {
+        try {
+            meetings = await apiFetch('/meetings/');
+            populateMeetingSelects();
+        } catch (error) {
+            console.error('Error loading meetings:', error);
+        }
+    }
+
+    async function loadTasks() {
+        const loadingSkeleton = document.getElementById('loadingSkeleton');
+        const tasksList = document.getElementById('tasksList');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+
+        try {
+            // Show loading
+            loadingSkeleton.classList.remove('hidden');
+            tasksList.classList.add('hidden');
+            emptyState.classList.add('hidden');
+            errorState.classList.add('hidden');
+
+            const tasks = await apiFetch('/users/me/tasks');
+            
+            // Hide loading
+            loadingSkeleton.classList.add('hidden');
+            
+            if (tasks.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            renderTasks(tasks);
+            tasksList.classList.remove('hidden');
+
+        } catch (error) {
+            console.error('Error loading tasks:', error);
+            loadingSkeleton.classList.add('hidden');
+            errorState.classList.remove('hidden');
+        }
+    }
+
+    function renderTasks(tasks) {
+        const tasksList = document.getElementById('tasksList');
+        
+        tasksList.innerHTML = tasks.map(task => `
+            <div class="task-item" data-task-id="${task.id}">
+                <div class="task-header">
+                    <div>
+                        <h4 class="task-title">${Utils.escapeHtml(task.description)}</h4>
+                        ${task.meeting ? `<p class="task-meeting">📅 ${Utils.escapeHtml(task.meeting.title)}</p>` : ''}
+                    </div>
+                    <div class="task-actions">
+                        <button class="btn btn-secondary btn-sm" onclick="editTask(${task.id})">
+                            ✏️ Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="task-details">
+                    <div class="task-detail">
+                        <span class="task-detail-icon">👤</span>
+                        <span>Assigned to: ${Utils.escapeHtml(task.assigned_to)}</span>
+                    </div>
+                    <div class="task-detail">
+                        <span class="task-detail-icon">⏰</span>
+                        <span>Deadline: ${task.deadline ? new Date(task.deadline).toLocaleDateString() : 'Not set'}</span>
+                    </div>
+                    <div class="task-detail">
+                        <span class="task-detail-icon">📅</span>
+                        <span>Created: ${Utils.formatRelativeTime(task.created_at)}</span>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function populateMeetingSelects() {
+        const meetingSelects = [
+            document.getElementById('taskMeeting'),
+            document.getElementById('modalTaskMeeting')
+        ];
+
+        meetingSelects.forEach(select => {
+            if (select) {
+                select.innerHTML = '<option value="">Select a meeting</option>' +
+                    meetings.map(meeting => 
+                        `<option value="${meeting.id}">${Utils.escapeHtml(meeting.title)} (${Utils.formatDate(meeting.date)})</option>`
+                    ).join('');
+            }
+        });
+    }
+
+    // Quick create task form
+    document.getElementById('quickCreateTaskForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            description: this.description.value.trim(),
+            meeting_id: parseInt(this.meeting_id.value),
+            deadline: this.deadline.value,
+            assigned_to: this.assigned_to.value.trim()
+        };
+
+        try {
+            await apiFetch('/action-items/', {
+                method: 'POST',
+                body: JSON.stringify(formData)
+            });
+
+            Toast.success('Task created successfully!');
+            this.reset();
+            loadTasks();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    });
+
+    // Modal create task form
+    document.getElementById('createTaskForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            description: this.description.value.trim(),
+            meeting_id: parseInt(this.meeting_id.value),
+            deadline: this.deadline.value,
+            assigned_to: this.assigned_to.value.trim()
+        };
+
+        try {
+            await apiFetch('/action-items/', {
+                method: 'POST',
+                body: JSON.stringify(formData)
+            });
+
+            Toast.success('Task created successfully!');
+            hideCreateTaskModal();
+            loadTasks();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    });
+
+    // Edit task form
+    document.getElementById('editTaskForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!currentEditTaskId) return;
+
+        const formData = {
+            description: this.description.value.trim(),
+            deadline: this.deadline.value,
+            assigned_to: this.assigned_to.value.trim()
+        };
+
+        try {
+            await apiFetch(`/action-items/${currentEditTaskId}`, {
+                method: 'PATCH',
+                body: JSON.stringify(formData)
+            });
+
+            Toast.success('Task updated successfully!');
+            hideEditTaskModal();
+            loadTasks();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    });
+
+    function editTask(taskId) {
+        const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (!taskElement) return;
+
+        const task = {
+            id: taskId,
+            description: taskElement.querySelector('.task-title').textContent,
+            deadline: taskElement.querySelector('.task-detail:nth-child(2) span:last-child').textContent.replace('Deadline: ', ''),
+            assigned_to: taskElement.querySelector('.task-detail:nth-child(1) span:last-child').textContent.replace('Assigned to: ', '')
+        };
+
+        // Populate edit form
+        document.getElementById('editTaskId').value = task.id;
+        document.getElementById('editTaskDescription').value = task.description;
+        document.getElementById('editTaskDeadline').value = task.deadline;
+        document.getElementById('editTaskAssignedTo').value = task.assigned_to;
+
+        currentEditTaskId = taskId;
+        showEditTaskModal();
+    }
+
+    async function deleteTask(taskId) {
+        if (!confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            await apiFetch(`/action-items/${taskId}`, {
+                method: 'DELETE'
+            });
+
+            Toast.success('Task deleted successfully!');
+            loadTasks();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    // Modal functions
+    function showCreateTaskModal() {
+        document.getElementById('createTaskModal').classList.remove('hidden');
+    }
+
+    function hideCreateTaskModal() {
+        document.getElementById('createTaskModal').classList.add('hidden');
+        document.getElementById('createTaskForm').reset();
+    }
+
+    function showEditTaskModal() {
+        document.getElementById('editTaskModal').classList.remove('hidden');
+    }
+
+    function hideEditTaskModal() {
+        document.getElementById('editTaskModal').classList.add('hidden');
+        document.getElementById('editTaskForm').reset();
+        currentEditTaskId = null;
+    }
+
+    // Close modals on background click
+    document.getElementById('createTaskModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideCreateTaskModal();
+        }
+    });
+
+    document.getElementById('editTaskModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideEditTaskModal();
+        }
+    });
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            hideCreateTaskModal();
+            hideEditTaskModal();
+        }
+    });
+</script>
+{% endblock %}

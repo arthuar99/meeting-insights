@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Meeting Insights{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+    {% block head %}{% endblock %}
+    <!-- Tailwind CDN for rapid, modern styling -->
+    <script>
+        // minimal Tailwind configuration to expose custom color names
+        window.tailwindConfig = {
+            theme: {
+                extend: {
+                    colors: {
+                        'accent-teal': '#14B8A6',
+                        'accent-cyan': '#06B6D4',
+                        'accent-purple': '#8B5CF6',
+                        'bg-primary': '#0f172a',
+                        'bg-secondary': '#0b1220',
+                        'bg-tertiary': '#111827',
+                        'text-secondary': '#cbd5e1',
+                        'text-muted': '#94a3b8'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <a href="/" class="logo-text">
+                    Meeting Insights
+                </a>
+            </div>
+            <div class="nav-links" id="navLinks">
+                <a href="/dashboard" class="nav-link" data-auth="required">Dashboard</a>
+                <a href="/tasks" class="nav-link" data-auth="required">My Tasks</a>
+                <div class="nav-actions">
+                    <div id="navbarStatus" class="navbar-status" title="App status">Ready</div>
+                    <div style="position:relative;">
+                        <button id="themeToggleBtn" class="btn btn-secondary btn-sm">Theme</button>
+                        <div id="themePanel" class="theme-panel hidden" aria-hidden="true">
+                            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                                <div class="theme-swatch" data-color="#14b8a6" style="background:#14b8a6" title="Teal">
+                                </div>
+                                <div class="theme-swatch" data-color="#06b6d4" style="background:#06b6d4" title="Cyan">
+                                </div>
+                                <div class="theme-swatch" data-color="#8b5cf6" style="background:#8b5cf6"
+                                    title="Purple"></div>
+                                <div class="theme-swatch" data-color="#ef4444" style="background:#ef4444" title="Red">
+                                </div>
+                                <div class="theme-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber">
+                                </div>
+                            </div>
+
+                            <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.25rem;">
+                                <label for="themeColorInput"
+                                    style="font-size:0.85rem;color:var(--text-secondary);">Custom:</label>
+                                <input id="themeColorInput" type="color" value="#14b8a6"
+                                    title="Pick custom accent color" />
+                                <button id="themeSaveBtn" class="btn btn-sm btn-primary"
+                                    style="padding:0.25rem 0.6rem;">Apply</button>
+                            </div>
+
+                            <div id="colorContrast"
+                                style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-secondary);"></div>
+
+                            <div style="display:flex;gap:0.5rem;margin-top:0.5rem;align-items:center;">
+                                <span class="preview-badge badge" id="previewBadge">Badge</span>
+                                <button class="btn btn-primary btn-sm" id="previewBtn">Primary</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-menu" id="userMenu" data-auth="required" style="display: none;">
+                    <button class="user-btn" onclick="toggleUserMenu()">
+                        <span id="userName">User</span>
+                        <svg width="16" height="16" fill="currentColor">
+                            <path d="M8 11L3 6h10l-5 5z" />
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <button class="dropdown-item" onclick="logout()">
+                            <svg width="16" height="16" fill="currentColor">
+                                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z" />
+                                <path
+                                    d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z" />
+                            </svg>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+                <div class="auth-links" id="authLinks">
+                    <a href="/login" class="nav-link">Login</a>
+                    <a href="/register" class="btn btn-primary btn-sm">Sign Up</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <script src="{{ url_for('static', path='/app.js') }}"></script>
+    <script>
+        // Initialize app on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            App.init();
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>
