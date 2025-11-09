@@ -41,14 +41,3 @@ services:
 volumes:
   pgdata:
   models_cache:
-
-profiles:
-  dev:
-    services:
-      api:
-        volumes:
-          - ./:/app:delegated
-        environment:
-          ENV: "dev"
-        ports:
-          - "8000:8080"

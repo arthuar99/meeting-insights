@@ -257,8 +257,7 @@ def delete_meeting(
         raise HTTPException(status_code=404, detail="Meeting not found")
 
     try:
-        # بسبب قيود FK ممكن نستخدم cascade=delete-orphan في الموديل،
-        # لكن للاطمئنان نمسح يدويًا.
+        
         db.query(models.ActionItem).filter(models.ActionItem.meeting_id == meeting_id).delete()
         db.query(models.Insights).filter(models.Insights.meeting_id == meeting_id).delete()
         db.query(models.Transcript).filter(models.Transcript.meeting_id == meeting_id).delete()

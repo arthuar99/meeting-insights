@@ -1,0 +1,43 @@
+# Byte-compiled / cache / virtualenv
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.python-version
+.venv/
+venv/
+env/
+
+# Local IDE/editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Git
+.git
+.gitignore
+
+# Docker files we don't want to copy into image
+docker-compose.override.yml
+
+# Model cache and large artifacts
+models_cache/
+pgdata/
+server.log
+*.sqlite3
+
+# Python packaging
+dist/
+build/
+*.egg-info/
+
+# Temporary files
+*.log
+*.tmp
+*.swp
+*.bak
+
+# Tests artifacts
+.pytest_cache/
