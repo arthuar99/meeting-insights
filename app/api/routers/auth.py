@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Form, Response, Request
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from app.schemas.auth import Token, LoginRequest
 from app.schemas.user import UserOut, UserCreate
 from app.core.security import verify_password, create_access_token
@@ -34,7 +34,12 @@ def login_for_access_token(
     db: Session = Depends(get_db)
 ):
     """Login endpoint that accepts form data and sets cookies"""
-    user = db.query(models.User).filter(models.User.email == form_data.username).first()
+    user = (
+        db.query(models.User)
+        .options(load_only("id", "email", "hashed_password", "role", "name"))
+        .filter(models.User.email == form_data.username)
+        .first()
+    )
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -61,7 +66,12 @@ def login_for_access_token(
 @router.post("/login-json", response_model=Token)
 def login_json(data: LoginRequest, db: Session = Depends(get_db)):
     """JSON login endpoint for API clients"""
-    user = db.query(models.User).filter(models.User.email == data.email).first()
+    user = (
+        db.query(models.User)
+        .options(load_only("id", "email", "hashed_password", "role", "name"))
+        .filter(models.User.email == data.email)
+        .first()
+    )
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
