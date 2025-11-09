@@ -18,3 +18,12 @@ Run the app with Docker Compose (builds image, starts Postgres, runs migrations,
    docker compose up --build
 
 The API will be available at http://localhost:8000 and a health endpoint at http://localhost:8000/health
+
+## Documentation
+
+See the `docs/` directory for more information:
+
+- `docs/INSTALLATION.md` - installation and Docker instructions
+- `docs/DEVELOPMENT.md` - development workflow and running tests
+- `docs/CI.md` - CI workflow details
+- `CONTRIBUTING.md` - how to contribute
